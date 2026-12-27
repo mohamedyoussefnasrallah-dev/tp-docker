@@ -1,0 +1,51 @@
+name: monapp
+
+services:
+  web:
+    build: .
+    image: monapp:1.0
+    init: true
+    ports:
+      - "8080:5000"
+    environment:
+      DB_HOST: db
+      DB_NAME: monapp
+      DB_USER: monapp
+      DB_PASSWORD: ${DB_PASSWORD:?Copiez .env.example vers .env}
+    volumes:
+      - compteur:/data
+    networks:
+      - frontend
+      - backend
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: monapp
+      POSTGRES_USER: monapp
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Copiez .env.example vers .env}
+    volumes:
+      - donnees-db:/var/lib/postgresql/data
+    # Uniquement sur le réseau interne, et aucun port publié
+    networks:
+      - backend
+    healthcheck:
+      # -h : pendant l'initialisation, PostgreSQL n'écoute pas encore en TCP
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "monapp", "-d", "monapp"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  compteur:
+  donnees-db:
+
+networks:
+  frontend:
+  backend:
+    internal: true

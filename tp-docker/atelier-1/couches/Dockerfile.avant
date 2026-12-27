@@ -1,0 +1,9 @@
+# Version de départ, gardée pour la comparaison : 3 instructions RUN = 3 couches
+FROM alpine:3.22
+
+RUN dd if=/dev/urandom of=/tmp/gros-fichier bs=1M count=50
+RUN sha256sum /tmp/gros-fichier > /empreinte.txt
+# Le fichier est masqué, mais ses 50 Mo restent dans la première couche
+RUN rm /tmp/gros-fichier
+
+CMD ["cat", "/empreinte.txt"]
